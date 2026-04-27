@@ -1,0 +1,1753 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Distribution Binomiale — Université des Probabilités</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300&family=JetBrains+Mono:wght@300;400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.11.0/math.min.js"></script>
+<style>
+  :root {
+    --bg: #07090f;
+    --surface: #0d1117;
+    --card: #111827;
+    --border: #1e2d3d;
+    --gold: #c9a84c;
+    --gold-light: #e8c97a;
+    --blue: #4fa3e0;
+    --blue-dim: #1d4ed8;
+    --teal: #2dd4bf;
+    --red: #f87171;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --dim: #475569;
+    --ff-display: 'Playfair Display', Georgia, serif;
+    --ff-body: 'Source Serif 4', Georgia, serif;
+    --ff-mono: 'JetBrains Mono', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--ff-body);
+    font-size: 17px;
+    line-height: 1.75;
+    overflow-x: hidden;
+  }
+
+  /* ---- NOISE OVERLAY ---- */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.4;
+  }
+
+  /* ---- NAV ---- */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 3rem;
+    background: rgba(7,9,15,0.85);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-logo {
+    font-family: var(--ff-display);
+    font-size: 1rem;
+    color: var(--gold);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+  .nav-links { display: flex; gap: 2rem; }
+  .nav-links a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.82rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-family: var(--ff-mono);
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--gold); }
+
+  /* ---- HERO ---- */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 6rem 2rem 4rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-bg-canvas {
+    position: absolute;
+    inset: 0;
+    opacity: 0.35;
+  }
+  .hero-tag {
+    font-family: var(--ff-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 1.5rem;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.2s ease forwards;
+  }
+  .hero h1 {
+    font-family: var(--ff-display);
+    font-size: clamp(3.5rem, 10vw, 8rem);
+    font-weight: 900;
+    line-height: 1;
+    background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold) 40%, #a8742e 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 0.4rem;
+    opacity: 0;
+    animation: fadeUp 0.9s 0.4s ease forwards;
+  }
+  .hero h2 {
+    font-family: var(--ff-display);
+    font-size: clamp(1.5rem, 4vw, 3rem);
+    font-weight: 400;
+    font-style: italic;
+    color: var(--blue);
+    margin-bottom: 2rem;
+    opacity: 0;
+    animation: fadeUp 0.9s 0.6s ease forwards;
+  }
+  .hero p {
+    max-width: 640px;
+    color: var(--muted);
+    font-size: 1.1rem;
+    line-height: 1.8;
+    opacity: 0;
+    animation: fadeUp 0.9s 0.8s ease forwards;
+  }
+  .hero-formula {
+    margin-top: 3rem;
+    padding: 1.5rem 3rem;
+    background: rgba(201,168,76,0.06);
+    border: 1px solid rgba(201,168,76,0.2);
+    border-radius: 4px;
+    font-family: var(--ff-mono);
+    font-size: clamp(1rem, 3vw, 1.6rem);
+    color: var(--gold-light);
+    opacity: 0;
+    animation: fadeUp 0.9s 1s ease forwards;
+    position: relative;
+  }
+  .hero-formula sup { font-size: 0.7em; }
+  .hero-formula sub { font-size: 0.7em; }
+
+  /* ---- SECTIONS ---- */
+  section {
+    padding: 6rem 2rem;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+  .section-label {
+    font-family: var(--ff-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--border), transparent);
+  }
+  h2.section-title {
+    font-family: var(--ff-display);
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.15;
+    margin-bottom: 2rem;
+  }
+  .lead {
+    font-size: 1.15rem;
+    color: var(--muted);
+    max-width: 720px;
+    margin-bottom: 3rem;
+  }
+
+  /* ---- DIVIDER ---- */
+  .divider {
+    width: 100%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border), transparent);
+    margin: 0;
+  }
+
+  /* ---- HISTORY ---- */
+  .timeline {
+    position: relative;
+    padding-left: 2.5rem;
+    margin-top: 2rem;
+  }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 2px;
+    background: linear-gradient(180deg, var(--gold), var(--blue), var(--teal));
+  }
+  .timeline-item {
+    position: relative;
+    margin-bottom: 3rem;
+    opacity: 0;
+    transform: translateX(-20px);
+    transition: all 0.5s ease;
+  }
+  .timeline-item.visible { opacity: 1; transform: translateX(0); }
+  .timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -2.9rem;
+    top: 0.4rem;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--gold);
+    box-shadow: 0 0 12px var(--gold);
+  }
+  .timeline-year {
+    font-family: var(--ff-mono);
+    font-size: 0.8rem;
+    color: var(--gold);
+    letter-spacing: 0.1em;
+    margin-bottom: 0.3rem;
+  }
+  .timeline-title {
+    font-family: var(--ff-display);
+    font-size: 1.25rem;
+    color: var(--text);
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+  }
+  .timeline-desc { color: var(--muted); font-size: 0.95rem; }
+
+  /* ---- MATH CARDS ---- */
+  .math-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2.5rem;
+    margin-bottom: 2rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .math-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 4px; height: 100%;
+    background: linear-gradient(180deg, var(--gold), var(--blue));
+  }
+  .math-card h3 {
+    font-family: var(--ff-display);
+    font-size: 1.4rem;
+    color: var(--gold-light);
+    margin-bottom: 1rem;
+  }
+  .formula-block {
+    background: rgba(79,163,224,0.05);
+    border: 1px solid rgba(79,163,224,0.15);
+    border-radius: 4px;
+    padding: 1.5rem 2rem;
+    margin: 1.5rem 0;
+    font-family: var(--ff-mono);
+    font-size: 1.05rem;
+    color: var(--blue);
+    text-align: center;
+    overflow-x: auto;
+  }
+  .formula-block.gold {
+    background: rgba(201,168,76,0.06);
+    border-color: rgba(201,168,76,0.2);
+    color: var(--gold-light);
+  }
+  .formula-block .big { font-size: 1.4rem; }
+  .var-legend {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-top: 1.5rem;
+  }
+  .var-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1rem 1.25rem;
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+  }
+  .var-sym {
+    font-family: var(--ff-mono);
+    font-size: 1rem;
+    color: var(--gold);
+    min-width: 2rem;
+  }
+  .var-def { font-size: 0.88rem; color: var(--muted); }
+
+  /* ---- PROPERTIES GRID ---- */
+  .props-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.5rem;
+    margin-top: 2rem;
+  }
+  .prop-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2rem;
+    text-align: center;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .prop-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--gold);
+  }
+  .prop-name {
+    font-family: var(--ff-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.75rem;
+  }
+  .prop-formula {
+    font-family: var(--ff-mono);
+    font-size: 1.3rem;
+    color: var(--teal);
+    margin-bottom: 0.75rem;
+  }
+  .prop-desc { font-size: 0.88rem; color: var(--dim); }
+
+  /* ---- SIMULATION ---- */
+  .sim-container {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2rem;
+    margin-top: 2rem;
+  }
+  .sim-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    align-items: flex-end;
+    margin-bottom: 2rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .ctrl-group { display: flex; flex-direction: column; gap: 0.5rem; flex: 1; min-width: 140px; }
+  .ctrl-label {
+    font-family: var(--ff-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .ctrl-label span { color: var(--gold); font-size: 0.9rem; }
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+    width: 100%;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--gold);
+    cursor: pointer;
+    box-shadow: 0 0 8px rgba(201,168,76,0.5);
+  }
+  .btn {
+    font-family: var(--ff-mono);
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.75rem 1.75rem;
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    background: transparent;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn:hover { background: var(--gold); color: var(--bg); }
+  .btn.primary { background: var(--gold); color: var(--bg); }
+  .btn.primary:hover { background: var(--gold-light); }
+  #galton-canvas {
+    width: 100%;
+    border-radius: 4px;
+    background: #060a10;
+  }
+
+  /* ---- CALCULATOR ---- */
+  .calc-wrapper {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: 2rem;
+    margin-top: 2rem;
+  }
+  @media(max-width:768px){ .calc-wrapper { grid-template-columns: 1fr; } }
+  .calc-inputs {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+  .input-group { display: flex; flex-direction: column; gap: 0.5rem; }
+  .input-label {
+    font-family: var(--ff-mono);
+    font-size: 0.75rem;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  input[type="number"] {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0.6rem 0.9rem;
+    border-radius: 3px;
+    font-family: var(--ff-mono);
+    font-size: 1rem;
+    outline: none;
+    width: 100%;
+    transition: border-color 0.2s;
+  }
+  input[type="number"]:focus { border-color: var(--gold); }
+  select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0.6rem 0.9rem;
+    border-radius: 3px;
+    font-family: var(--ff-mono);
+    font-size: 0.9rem;
+    outline: none;
+    width: 100%;
+    cursor: pointer;
+  }
+  .calc-result {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .result-label {
+    font-family: var(--ff-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.5rem;
+  }
+  .result-value {
+    font-family: var(--ff-display);
+    font-size: 3.5rem;
+    font-weight: 700;
+    color: var(--teal);
+    margin-bottom: 1rem;
+  }
+  .result-expr {
+    font-family: var(--ff-mono);
+    font-size: 0.85rem;
+    color: var(--dim);
+    text-align: center;
+    line-height: 1.6;
+  }
+  #pmf-chart { width: 100%; margin-top: 2rem; border-radius: 4px; }
+
+  /* ---- CONDITIONS ---- */
+  .conditions-list { list-style: none; margin-top: 1.5rem; display: flex; flex-direction: column; gap: 1rem; }
+  .conditions-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1.25rem 1.5rem;
+  }
+  .cond-num {
+    font-family: var(--ff-mono);
+    font-size: 0.75rem;
+    background: var(--gold);
+    color: var(--bg);
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .cond-text strong { color: var(--text); display: block; margin-bottom: 0.2rem; font-family: var(--ff-display); }
+  .cond-text span { color: var(--muted); font-size: 0.9rem; }
+
+  /* ---- APPLICATIONS ---- */
+  .apps-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5rem;
+    margin-top: 2rem;
+  }
+  .app-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2rem;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .app-card:hover { border-color: var(--blue); transform: translateY(-3px); }
+  .app-icon { font-size: 2.5rem; margin-bottom: 1rem; display: block; }
+  .app-title {
+    font-family: var(--ff-display);
+    font-size: 1.15rem;
+    color: var(--text);
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+  }
+  .app-desc { color: var(--muted); font-size: 0.88rem; line-height: 1.6; }
+
+  /* ---- APPROX SECTION ---- */
+  .approx-comparison {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    margin-top: 2rem;
+  }
+  @media(max-width:600px){ .approx-comparison { grid-template-columns: 1fr; } }
+  .approx-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1.75rem;
+  }
+  .approx-box h4 {
+    font-family: var(--ff-display);
+    color: var(--gold);
+    margin-bottom: 0.75rem;
+  }
+  .approx-box .formula-block { font-size: 0.95rem; padding: 1rem; }
+
+  /* ---- TABLE ---- */
+  .math-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 1.5rem;
+    font-family: var(--ff-mono);
+    font-size: 0.88rem;
+  }
+  .math-table th {
+    background: var(--surface);
+    color: var(--gold);
+    padding: 0.75rem 1rem;
+    text-align: left;
+    border: 1px solid var(--border);
+    font-weight: 600;
+    letter-spacing: 0.05em;
+  }
+  .math-table td {
+    padding: 0.65rem 1rem;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .math-table tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+
+  /* ---- FOOTER ---- */
+  footer {
+    text-align: center;
+    padding: 3rem 2rem;
+    border-top: 1px solid var(--border);
+    color: var(--dim);
+    font-size: 0.82rem;
+    font-family: var(--ff-mono);
+    letter-spacing: 0.05em;
+  }
+  footer span { color: var(--gold); }
+
+  /* ---- ANIMATIONS ---- */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes shimmer {
+    0%,100% { opacity: 0.5; }
+    50% { opacity: 1; }
+  }
+  .scroll-reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: all 0.6s ease;
+  }
+  .scroll-reveal.visible { opacity: 1; transform: translateY(0); }
+
+  /* ---- DEMO BADGE ---- */
+  .badge {
+    display: inline-block;
+    font-family: var(--ff-mono);
+    font-size: 0.7rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 2px;
+    background: rgba(45,212,191,0.1);
+    border: 1px solid rgba(45,212,191,0.3);
+    color: var(--teal);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-left: 0.75rem;
+    vertical-align: middle;
+  }
+  .info-box {
+    background: rgba(79,163,224,0.05);
+    border-left: 3px solid var(--blue);
+    padding: 1.25rem 1.5rem;
+    border-radius: 0 4px 4px 0;
+    margin: 1.5rem 0;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+  .info-box strong { color: var(--blue); }
+
+  /* Responsive nav */
+  @media(max-width:600px){
+    nav { padding: 1rem; }
+    .nav-links { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">Probabilités &amp; Statistiques</div>
+  <div class="nav-links">
+    <a href="#histoire">Histoire</a>
+    <a href="#definition">Définition</a>
+    <a href="#proprietes">Propriétés</a>
+    <a href="#simulation">Simulation</a>
+    <a href="#calcul">Calcul</a>
+    <a href="#applications">Applications</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <canvas class="hero-bg-canvas" id="hero-canvas"></canvas>
+  <p class="hero-tag">Probabilités · Statistiques Mathématiques · Niveau Universitaire</p>
+  <h1>Distribution<br>Binomiale</h1>
+  <h2>La loi du succès répété</h2>
+  <p>Une exploration rigoureuse de l'une des distributions de probabilité discrètes les plus fondamentales des mathématiques, de son histoire à ses applications modernes.</p>
+  <div class="hero-formula">
+    P(X = k) = C(n,k) · p<sup>k</sup> · (1−p)<sup>n−k</sup>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- HISTOIRE -->
+<section id="histoire">
+  <div class="section-label">Section 01 — Genèse</div>
+  <h2 class="section-title scroll-reveal">Histoire &amp; Origines</h2>
+  <p class="lead scroll-reveal">La distribution binomiale est le fruit de plusieurs siècles de réflexion mathématique, depuis les jeux de hasard de la Renaissance jusqu'aux théorèmes fondamentaux du XVIIIᵉ siècle.</p>
+
+  <div class="timeline">
+    <div class="timeline-item">
+      <div class="timeline-year">~1654</div>
+      <div class="timeline-title">Pascal &amp; Fermat — Naissance du calcul des probabilités</div>
+      <div class="timeline-desc">La correspondance entre Blaise Pascal et Pierre de Fermat autour du « problème des partis » (comment diviser les mises en cas d'interruption d'un jeu) pose les fondements du calcul des probabilités. Pascal développe son célèbre triangle, qui encode les coefficients binomiaux C(n,k).</div>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-year">1713</div>
+      <div class="timeline-title">Jakob Bernoulli — <em>Ars Conjectandi</em></div>
+      <div class="timeline-desc">Publié à titre posthume, cet ouvrage fondateur formalise les « épreuves de Bernoulli » : une suite d'expériences indépendantes à deux issues (succès/échec). Bernoulli démontre la loi des grands nombres et établit la formule générale de la distribution que nous étudions aujourd'hui.</div>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-year">1718</div>
+      <div class="timeline-title">Abraham de Moivre — <em>The Doctrine of Chances</em></div>
+      <div class="timeline-desc">De Moivre découvre que la distribution binomiale, pour de grandes valeurs de n, peut être approximée par une courbe en cloche — ce qui deviendra la loi normale. Il établit la première version du théorème central limite, pierre angulaire de la statistique moderne.</div>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-year">1733–1812</div>
+      <div class="timeline-title">Laplace &amp; Gauss — Consolidation théorique</div>
+      <div class="timeline-desc">Pierre-Simon de Laplace généralise le théorème de Moivre et Carl Friedrich Gauss formalise la distribution normale. Ces travaux montrent la connexion profonde entre la loi binomiale et la loi normale, ouvrant la voie à la statistique inférentielle.</div>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-year">1837</div>
+      <div class="timeline-title">Siméon Denis Poisson — Cas limite</div>
+      <div class="timeline-desc">Poisson découvre que lorsque n est très grand et p très petit (événements rares), la distribution binomiale converge vers la distribution de Poisson λ = np. Ce résultat est crucial pour modéliser les phénomènes rares : radioactivité, accidents, etc.</div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- DÉFINITION RIGOUREUSE -->
+<section id="definition">
+  <div class="section-label">Section 02 — Définition Formelle</div>
+  <h2 class="section-title scroll-reveal">Définition Mathématique Rigoureuse</h2>
+  <p class="lead scroll-reveal">La loi binomiale est définie par deux paramètres et repose sur des conditions précises qui garantissent sa validité.</p>
+
+  <!-- Conditions -->
+  <div class="math-card scroll-reveal">
+    <h3>Conditions d'application — Schéma de Bernoulli</h3>
+    <p style="color:var(--muted);margin-bottom:1rem;">Pour qu'une variable aléatoire suive une loi binomiale B(n, p), l'expérience doit satisfaire les quatre conditions suivantes :</p>
+    <ul class="conditions-list">
+      <li>
+        <div class="cond-num">1</div>
+        <div class="cond-text">
+          <strong>Nombre fixe d'épreuves</strong>
+          <span>L'expérience est répétée un nombre n déterminé à l'avance, fini et non aléatoire.</span>
+        </div>
+      </li>
+      <li>
+        <div class="cond-num">2</div>
+        <div class="cond-text">
+          <strong>Dichotomie des résultats</strong>
+          <span>Chaque épreuve ne peut produire que deux issues mutuellement exclusives : succès (S) ou échec (Ē), telles que P(S) + P(Ē) = 1.</span>
+        </div>
+      </li>
+      <li>
+        <div class="cond-num">3</div>
+        <div class="cond-text">
+          <strong>Probabilité constante</strong>
+          <span>La probabilité de succès p ∈ ]0,1[ est identique à chaque épreuve et ne varie pas au cours des répétitions.</span>
+        </div>
+      </li>
+      <li>
+        <div class="cond-num">4</div>
+        <div class="cond-text">
+          <strong>Indépendance des épreuves</strong>
+          <span>Les épreuves sont statistiquement indépendantes : le résultat d'une épreuve n'influence aucunement le résultat des autres.</span>
+        </div>
+      </li>
+    </ul>
+  </div>
+
+  <!-- Définition formelle -->
+  <div class="math-card scroll-reveal">
+    <h3>Fonction de Masse de Probabilité (PMF)</h3>
+    <p style="color:var(--muted);margin-bottom:0.5rem;">Soit X une variable aléatoire discrète représentant le nombre de succès en n épreuves indépendantes avec probabilité de succès p. On dit que <strong style="color:var(--text)">X ~ B(n, p)</strong> et la probabilité d'obtenir exactement k succès est :</p>
+
+    <div class="formula-block gold">
+      <div class="big">P(X = k) = C(n, k) · p<sup>k</sup> · (1 − p)<sup>n−k</sup></div>
+    </div>
+
+    <p style="color:var(--muted);margin-bottom:1rem;">où le coefficient binomial C(n, k) — lu « n choisit k » — est défini par :</p>
+
+    <div class="formula-block">
+      C(n, k) = n! / (k! · (n−k)!)
+    </div>
+
+    <div class="var-legend">
+      <div class="var-item"><div class="var-sym">n</div><div class="var-def">Nombre total d'épreuves (entier naturel n ≥ 1)</div></div>
+      <div class="var-item"><div class="var-sym">k</div><div class="var-def">Nombre de succès observés (0 ≤ k ≤ n, k ∈ ℕ)</div></div>
+      <div class="var-item"><div class="var-sym">p</div><div class="var-def">Probabilité de succès par épreuve (0 &lt; p &lt; 1)</div></div>
+      <div class="var-item"><div class="var-sym">q</div><div class="var-def">Probabilité d'échec q = 1 − p</div></div>
+      <div class="var-item"><div class="var-sym">C(n,k)</div><div class="var-def">Coefficient binomial : nombre de façons de choisir k succès parmi n épreuves</div></div>
+      <div class="var-item"><div class="var-sym">p<sup>k</sup></div><div class="var-def">Probabilité d'obtenir exactement k succès consécutifs</div></div>
+    </div>
+
+    <div class="info-box" style="margin-top:1.5rem;">
+      <strong>Vérification de normalisation :</strong> On peut vérifier que la somme de toutes les probabilités vaut bien 1, par le théorème binomial de Newton :<br>
+      <span style="font-family:var(--ff-mono);color:var(--text)">Σ(k=0→n) C(n,k)·p<sup>k</sup>·(1−p)<sup>n−k</sup> = (p + (1−p))<sup>n</sup> = 1<sup>n</sup> = 1 ✓</span>
+    </div>
+  </div>
+
+  <!-- Fonction de répartition -->
+  <div class="math-card scroll-reveal">
+    <h3>Fonction de Répartition (CDF)</h3>
+    <p style="color:var(--muted);margin-bottom:1rem;">La fonction de répartition F(k) donne la probabilité d'obtenir au plus k succès :</p>
+    <div class="formula-block">
+      F(k) = P(X ≤ k) = Σ(j=0→k) C(n,j) · p<sup>j</sup> · (1−p)<sup>n−j</sup>
+    </div>
+    <p style="color:var(--muted);margin-top:1rem;">Elle peut être exprimée via la <strong style="color:var(--text)">fonction bêta incomplète régularisée</strong> I<sub>1-p</sub>(n−k, k+1) pour des calculs efficaces, ou en termes de la distribution F de Fisher.</p>
+
+    <div class="info-box">
+      <strong>Propriété :</strong> Pour tout k ∈ {0,...,n}, on a 0 ≤ F(k) ≤ 1, F est croissante et atteint F(n) = 1.
+    </div>
+  </div>
+
+  <!-- Interprétation combinatoire -->
+  <div class="math-card scroll-reveal">
+    <h3>Interprétation Combinatoire</h3>
+    <p style="color:var(--muted);">Le coefficient C(n,k) compte le nombre de séquences distinctes de n épreuves produisant exactement k succès. Chacune de ces séquences a la même probabilité p<sup>k</sup>·(1−p)<sup>n−k</sup>, d'où la formule par dénombrement.</p>
+    <div class="info-box" style="margin-top:1rem;">
+      <strong>Exemple :</strong> Pour n=4, k=2 (pile pile face face) : C(4,2) = 6 arrangements possibles : PPFF, PFPF, PFFP, FPPF, FPFP, FFPP. Si p=0.5, chaque arrangement a probabilité 0.5²·0.5² = 1/16, donc P(X=2) = 6/16 = 3/8 ≈ 0.375.
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- PROPRIÉTÉS -->
+<section id="proprietes">
+  <div class="section-label">Section 03 — Caractéristiques</div>
+  <h2 class="section-title scroll-reveal">Propriétés Statistiques</h2>
+  <p class="lead scroll-reveal">Les moments et caractéristiques de la distribution binomiale s'expriment élégamment en fonction des paramètres n et p.</p>
+
+  <div class="props-grid">
+    <div class="prop-card scroll-reveal">
+      <div class="prop-name">Espérance (Moyenne)</div>
+      <div class="prop-formula">E[X] = np</div>
+      <div class="prop-desc">Le nombre moyen de succès attendu. Pour 100 lancers de pièce équilibrée, on attend np = 50 faces.</div>
+    </div>
+    <div class="prop-card scroll-reveal">
+      <div class="prop-name">Variance</div>
+      <div class="prop-formula">Var(X) = np(1−p)</div>
+      <div class="prop-desc">Mesure la dispersion autour de la moyenne. Maximale quand p = 0.5, nulle aux extrêmes p = 0 ou 1.</div>
+    </div>
+    <div class="prop-card scroll-reveal">
+      <div class="prop-name">Écart-type</div>
+      <div class="prop-formula">σ = √(npq)</div>
+      <div class="prop-desc">Racine carrée de la variance. Donne une mesure de la dispersion dans les mêmes unités que X.</div>
+    </div>
+    <div class="prop-card scroll-reveal">
+      <div class="prop-name">Asymétrie (Skewness)</div>
+      <div class="prop-formula">γ₁ = (1−2p)/√(npq)</div>
+      <div class="prop-desc">Distribution symétrique quand p = 0.5. Asymétrie à droite si p &lt; 0.5, à gauche si p &gt; 0.5.</div>
+    </div>
+    <div class="prop-card scroll-reveal">
+      <div class="prop-name">Kurtosis (excès)</div>
+      <div class="prop-formula">γ₂ = (1−6pq)/(npq)</div>
+      <div class="prop-desc">Mesure le « poids » des queues. La distribution est mésokurtique (normale) pour de grands n.</div>
+    </div>
+    <div class="prop-card scroll-reveal">
+      <div class="prop-name">Mode</div>
+      <div class="prop-formula">⌊(n+1)p⌋</div>
+      <div class="prop-desc">Valeur la plus probable. Si (n+1)p est entier, deux modes existent : (n+1)p et (n+1)p−1.</div>
+    </div>
+    <div class="prop-card scroll-reveal">
+      <div class="prop-name">Fonction Génératrice des Moments</div>
+      <div class="prop-formula">M(t) = (q + pe<sup>t</sup>)<sup>n</sup></div>
+      <div class="prop-desc">Permet de retrouver tous les moments par dérivation : E[X<sup>r</sup>] = M<sup>(r)</sup>(0).</div>
+    </div>
+    <div class="prop-card scroll-reveal">
+      <div class="prop-name">Fonction Génératrice des PGF</div>
+      <div class="prop-formula">G(z) = (q + pz)<sup>n</sup></div>
+      <div class="prop-desc">Génératrice des probabilités. Résumé compact de la distribution entière.</div>
+    </div>
+  </div>
+
+  <!-- Preuve de l'espérance -->
+  <div class="math-card scroll-reveal" style="margin-top:2rem;">
+    <h3>Démonstration : E[X] = np</h3>
+    <p style="color:var(--muted);margin-bottom:1rem;">Preuve élégante utilisant la dérivée de la fonction génératrice :</p>
+    <div class="formula-block">
+      E[X] = Σ(k=0→n) k · C(n,k) · p<sup>k</sup> · q<sup>n−k</sup><br><br>
+      = Σ(k=1→n) k · n!/(k!(n−k)!) · p<sup>k</sup> · q<sup>n−k</sup><br><br>
+      = np · Σ(k=1→n) (n−1)!/((k−1)!(n−k)!) · p<sup>k−1</sup> · q<sup>n−k</sup><br><br>
+      = np · Σ(j=0→n−1) C(n−1,j) · p<sup>j</sup> · q<sup>n−1−j</sup>  [j = k−1]<br><br>
+      = np · (p + q)<sup>n−1</sup> = np · 1<sup>n−1</sup> = <strong>np ∎</strong>
+    </div>
+  </div>
+
+  <!-- Additivité -->
+  <div class="math-card scroll-reveal">
+    <h3>Propriété d'Additivité (Stabilité)</h3>
+    <p style="color:var(--muted);margin-bottom:1rem;">La famille binomiale est stable par convolution : si X ~ B(n, p) et Y ~ B(m, p) sont indépendantes avec <strong>même p</strong>, alors :</p>
+    <div class="formula-block gold">
+      X + Y ~ B(n + m, p)
+    </div>
+    <p style="color:var(--muted);margin-top:1rem;">Preuve via les fonctions génératrices : G<sub>X+Y</sub>(z) = G<sub>X</sub>(z)·G<sub>Y</sub>(z) = (q+pz)<sup>n</sup>(q+pz)<sup>m</sup> = (q+pz)<sup>n+m</sup>.</p>
+  </div>
+
+  <!-- Table de valeurs -->
+  <div class="scroll-reveal">
+    <h3 style="font-family:var(--ff-display);font-size:1.3rem;color:var(--gold-light);margin-bottom:1rem;">Table des Probabilités B(10, 0.3)</h3>
+    <div style="overflow-x:auto;">
+      <table class="math-table" id="prob-table">
+        <thead>
+          <tr>
+            <th>k (succès)</th>
+            <th>C(10,k)</th>
+            <th>p<sup>k</sup></th>
+            <th>q<sup>10−k</sup></th>
+            <th>P(X=k)</th>
+            <th>P(X≤k)</th>
+          </tr>
+        </thead>
+        <tbody id="prob-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- SIMULATION GALTON -->
+<section id="simulation">
+  <div class="section-label">Section 04 — Visualisation Interactive</div>
+  <h2 class="section-title scroll-reveal">Machine de Galton <span class="badge">Simulation Live</span></h2>
+  <p class="lead scroll-reveal">La planche de Galton (bean machine) est une démonstration physique de la distribution binomiale : chaque bille, à chaque rangée, rebondit à gauche (échec) ou à droite (succès) avec probabilité p, illustrant l'émergence de la courbe de Gauss.</p>
+
+  <div class="sim-container scroll-reveal">
+    <div class="sim-controls">
+      <div class="ctrl-group">
+        <div class="ctrl-label">Rangées n = <span id="sim-n-val">12</span></div>
+        <input type="range" id="sim-n" min="4" max="20" value="12">
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-label">Probabilité p = <span id="sim-p-val">0.50</span></div>
+        <input type="range" id="sim-p" min="0.1" max="0.9" step="0.05" value="0.5">
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-label">Vitesse = <span id="sim-speed-val">Normal</span></div>
+        <input type="range" id="sim-speed" min="1" max="5" value="3">
+      </div>
+      <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+        <button class="btn primary" id="btn-start">▶ Lancer</button>
+        <button class="btn" id="btn-reset">↺ Reset</button>
+        <button class="btn" id="btn-burst">⚡ x100</button>
+      </div>
+    </div>
+    <canvas id="galton-canvas" height="420"></canvas>
+    <div style="display:flex;justify-content:space-between;margin-top:1rem;font-family:var(--ff-mono);font-size:0.8rem;color:var(--muted);">
+      <span>Billes totales : <span id="ball-count" style="color:var(--gold)">0</span></span>
+      <span>Espérance théorique : <span id="sim-mean" style="color:var(--teal)">—</span></span>
+      <span>Variance théorique : <span id="sim-var" style="color:var(--blue)">—</span></span>
+    </div>
+  </div>
+
+  <!-- Histogramme PMF interactif -->
+  <div class="sim-container scroll-reveal" style="margin-top:2rem;">
+    <h3 style="font-family:var(--ff-display);color:var(--gold-light);margin-bottom:1.5rem;">Histogramme de la PMF — Distribution Binomiale</h3>
+    <div style="display:flex;gap:2rem;flex-wrap:wrap;margin-bottom:1.5rem;">
+      <div class="ctrl-group" style="min-width:200px;">
+        <div class="ctrl-label">n = <span id="pmf-n-val">10</span></div>
+        <input type="range" id="pmf-n" min="1" max="40" value="10">
+      </div>
+      <div class="ctrl-group" style="min-width:200px;">
+        <div class="ctrl-label">p = <span id="pmf-p-val">0.50</span></div>
+        <input type="range" id="pmf-p" min="0.01" max="0.99" step="0.01" value="0.5">
+      </div>
+    </div>
+    <canvas id="pmf-chart" height="300"></canvas>
+    <div style="display:flex;justify-content:space-around;margin-top:1rem;flex-wrap:wrap;gap:1rem;">
+      <div style="text-align:center;">
+        <div style="font-family:var(--ff-mono);font-size:0.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;">Espérance</div>
+        <div style="font-family:var(--ff-mono);font-size:1.2rem;color:var(--teal)" id="pmf-mean">—</div>
+      </div>
+      <div style="text-align:center;">
+        <div style="font-family:var(--ff-mono);font-size:0.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;">Variance</div>
+        <div style="font-family:var(--ff-mono);font-size:1.2rem;color:var(--blue)" id="pmf-var">—</div>
+      </div>
+      <div style="text-align:center;">
+        <div style="font-family:var(--ff-mono);font-size:0.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;">Écart-type</div>
+        <div style="font-family:var(--ff-mono);font-size:1.2rem;color:var(--gold)" id="pmf-std">—</div>
+      </div>
+      <div style="text-align:center;">
+        <div style="font-family:var(--ff-mono);font-size:0.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;">Mode</div>
+        <div style="font-family:var(--ff-mono);font-size:1.2rem;color:var(--red)" id="pmf-mode">—</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- CALCULATRICE -->
+<section id="calcul">
+  <div class="section-label">Section 05 — Outil de Calcul</div>
+  <h2 class="section-title scroll-reveal">Calculatrice Binomiale <span class="badge">Interactive</span></h2>
+  <p class="lead scroll-reveal">Calculez les probabilités exactes en temps réel pour tout paramétrage de la loi B(n, p).</p>
+
+  <div class="calc-wrapper scroll-reveal">
+    <div class="calc-inputs">
+      <div class="input-group">
+        <div class="input-label">n — Nombre d'épreuves</div>
+        <input type="number" id="calc-n" value="20" min="1" max="1000">
+      </div>
+      <div class="input-group">
+        <div class="input-label">p — Probabilité de succès</div>
+        <input type="number" id="calc-p" value="0.3" min="0.001" max="0.999" step="0.001">
+      </div>
+      <div class="input-group">
+        <div class="input-label">k — Nombre de succès</div>
+        <input type="number" id="calc-k" value="6" min="0">
+      </div>
+      <div class="input-group">
+        <div class="input-label">Type de calcul</div>
+        <select id="calc-type">
+          <option value="exact">P(X = k) — Probabilité exacte</option>
+          <option value="leq">P(X ≤ k) — Au plus k succès</option>
+          <option value="geq">P(X ≥ k) — Au moins k succès</option>
+          <option value="less">P(X &lt; k) — Strictement moins</option>
+          <option value="greater">P(X &gt; k) — Strictement plus</option>
+        </select>
+      </div>
+      <button class="btn primary" onclick="calculate()">Calculer</button>
+    </div>
+    <div class="calc-result">
+      <div class="result-label" id="res-label">P(X = k)</div>
+      <div class="result-value" id="res-value">—</div>
+      <div class="result-expr" id="res-expr">Configurez les paramètres et cliquez sur Calculer</div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- APPROXIMATIONS -->
+<section id="approx">
+  <div class="section-label">Section 06 — Théorèmes Limites</div>
+  <h2 class="section-title scroll-reveal">Approximations &amp; Théorèmes Asymptotiques</h2>
+  <p class="lead scroll-reveal">Pour de grandes valeurs de n, la distribution binomiale peut être approximée par des distributions continues ou discrètes, facilitant les calculs pratiques.</p>
+
+  <div class="approx-comparison">
+    <div class="approx-box scroll-reveal">
+      <h4>📊 Approximation Normale (de Moivre–Laplace)</h4>
+      <p style="color:var(--muted);font-size:0.9rem;margin-bottom:1rem;"><strong style="color:var(--text)">Conditions :</strong> n grand, np ≥ 5 et nq ≥ 5</p>
+      <div class="formula-block" style="font-size:0.88rem;padding:0.9rem;">
+        X ~ B(n,p) ≈ N(np, npq)<br><br>
+        P(X ≤ k) ≈ Φ((k + 0.5 − np)/√(npq))<br>
+        <span style="color:var(--dim);font-size:0.8rem;">(avec correction de continuité)</span>
+      </div>
+      <p style="color:var(--muted);font-size:0.85rem;">Φ est la fonction de répartition de la loi normale centrée réduite N(0,1). La correction de continuité +0.5 améliore l'approximation.</p>
+    </div>
+    <div class="approx-box scroll-reveal">
+      <h4>🎯 Approximation de Poisson</h4>
+      <p style="color:var(--muted);font-size:0.9rem;margin-bottom:1rem;"><strong style="color:var(--text)">Conditions :</strong> n ≥ 50, p ≤ 0.05 (événements rares)</p>
+      <div class="formula-block" style="font-size:0.88rem;padding:0.9rem;">
+        X ~ B(n,p) ≈ Poisson(λ = np)<br><br>
+        P(X = k) ≈ e<sup>−λ</sup> · λ<sup>k</sup> / k!
+      </div>
+      <p style="color:var(--muted);font-size:0.85rem;">Théorème de Poisson (1837) : lorsque n → ∞ et p → 0 avec np → λ constant, la binomiale converge en loi vers Poisson(λ). Idéale pour modéliser les défauts, accidents, mutations rares.</p>
+    </div>
+  </div>
+
+  <div class="math-card scroll-reveal" style="margin-top:2rem;">
+    <h3>Théorème Central Limite — Énoncé Formel</h3>
+    <p style="color:var(--muted);margin-bottom:1rem;">Pour X ~ B(n, p), la variable standardisée converge en loi vers une gaussienne :</p>
+    <div class="formula-block gold">
+      Z<sub>n</sub> = (X − np) / √(npq) →<sup>d</sup> N(0, 1)  quand  n → +∞
+    </div>
+    <p style="color:var(--muted);margin-top:1rem;">C'est-à-dire : pour tout x ∈ ℝ,<br>
+    lim<sub>n→∞</sub> P((X − np)/√(npq) ≤ x) = Φ(x) = (1/√(2π)) ∫<sub>−∞</sub><sup>x</sup> e<sup>−t²/2</sup> dt</p>
+    <div class="info-box">
+      <strong>Vitesse de convergence (Berry-Esseen) :</strong> Sup<sub>x</sub>|F<sub>n</sub>(x) − Φ(x)| ≤ C · (p²+q²) / (√n · √(pq)) où C ≈ 0.4748. Cette borne quantifie l'erreur de l'approximation normale.
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- APPLICATIONS -->
+<section id="applications">
+  <div class="section-label">Section 07 — Applications</div>
+  <h2 class="section-title scroll-reveal">Applications dans le Monde Réel</h2>
+  <p class="lead scroll-reveal">La distribution binomiale est omniprésente dans toutes les disciplines quantitatives, de la médecine à l'ingénierie en passant par la finance.</p>
+
+  <div class="apps-grid">
+    <div class="app-card scroll-reveal">
+      <span class="app-icon">🏥</span>
+      <div class="app-title">Essais Cliniques</div>
+      <div class="app-desc">Modélisation de la proportion de patients répondant à un traitement. Si p = 0.4 est le taux de réponse et que l'on traite n = 50 patients, X ~ B(50, 0.4) modélise le nombre de réponses positives. Utilisé pour calculer la puissance des tests cliniques.</div>
+    </div>
+    <div class="app-card scroll-reveal">
+      <span class="app-icon">🏭</span>
+      <div class="app-title">Contrôle Qualité</div>
+      <div class="app-desc">En production industrielle, si le taux de défauts est p = 0.02, le nombre de pièces défectueuses dans un lot de n unités suit B(n, 0.02). Les plans d'échantillonnage d'acceptation (AQL) reposent sur ce modèle.</div>
+    </div>
+    <div class="app-card scroll-reveal">
+      <span class="app-icon">🗳️</span>
+      <div class="app-title">Sondages &amp; Élections</div>
+      <div class="app-desc">Si p est la proportion de votants favorables dans la population, X ~ B(n, p) dans un sondage aléatoire de taille n. Les intervalles de confiance pour p sont construits en inversant les quantiles binomiaux (intervalles de Clopper-Pearson).</div>
+    </div>
+    <div class="app-card scroll-reveal">
+      <span class="app-icon">💰</span>
+      <div class="app-title">Finance &amp; Options</div>
+      <div class="app-desc">Le modèle de Cox-Ross-Rubinstein (1979) pour la valorisation des options repose sur un arbre binomial : à chaque pas de temps, le prix monte (succès) ou descend (échec). La binomiale converge vers Black-Scholes en limite continue.</div>
+    </div>
+    <div class="app-card scroll-reveal">
+      <span class="app-icon">🧬</span>
+      <div class="app-title">Génétique</div>
+      <div class="app-desc">La loi de Mendel : si chaque descendant hérite d'un allèle dominant avec probabilité p = 0.5, le nombre de descendants dominants dans une fratrie de n enfants suit B(n, 0.5). Extension aux maladies génétiques récessives.</div>
+    </div>
+    <div class="app-card scroll-reveal">
+      <span class="app-icon">📡</span>
+      <div class="app-title">Télécommunications</div>
+      <div class="app-desc">Modélisation des erreurs de transmission : si p est la probabilité d'erreur par bit, le nombre d'erreurs dans un paquet de n bits suit B(n, p). Utilisé dans la conception des codes correcteurs d'erreurs (Hamming, Reed-Solomon).</div>
+    </div>
+    <div class="app-card scroll-reveal">
+      <span class="app-icon">🎰</span>
+      <div class="app-title">Jeux de Hasard</div>
+      <div class="app-desc">Calcul des probabilités au poker, au blackjack, aux loteries. Le nombre de faces en n lancers de pièce : B(n, 0.5). La probabilité de gagner exactement k fois sur n tentatives à la roulette : B(n, 18/38).</div>
+    </div>
+    <div class="app-card scroll-reveal">
+      <span class="app-icon">🤖</span>
+      <div class="app-title">Machine Learning</div>
+      <div class="app-desc">En classification binaire, le nombre de prédictions correctes suit B(n, accuracy). La vraisemblance binomiale est utilisée dans la régression logistique et les réseaux bayésiens. Le bootstrap est une forme de rééchantillonnage binomial.</div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- FAMILLE -->
+<section>
+  <div class="section-label">Section 08 — Relations</div>
+  <h2 class="section-title scroll-reveal">Famille des Distributions Liées</h2>
+
+  <div class="math-card scroll-reveal">
+    <h3>Cas particuliers &amp; distributions apparentées</h3>
+    <div style="overflow-x:auto;">
+      <table class="math-table">
+        <thead>
+          <tr>
+            <th>Distribution</th>
+            <th>Relation à B(n,p)</th>
+            <th>Paramètres</th>
+            <th>Usage</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Bernoulli B(1,p)</td><td>Cas n=1 de la binomiale</td><td>p ∈ (0,1)</td><td>Expérience unique à 2 issues</td></tr>
+          <tr><td>Poisson(λ)</td><td>Limite quand n→∞, p→0, np→λ</td><td>λ = np</td><td>Événements rares</td></tr>
+          <tr><td>Normale N(μ,σ²)</td><td>Approximation pour grand n</td><td>μ=np, σ²=npq</td><td>TCL, statistique inférentielle</td></tr>
+          <tr><td>Hypergéométrique</td><td>Généralisation sans remise</td><td>N, K, n</td><td>Tirage sans remplacement</td></tr>
+          <tr><td>Binomiale Négative</td><td>Nombre d'épreuves pour k succès</td><td>r, p</td><td>Modèles de survie, files d'attente</td></tr>
+          <tr><td>Bêta-Binomiale</td><td>Binomiale avec p aléatoire ~ Beta</td><td>n, α, β</td><td>Sur-dispersion, données groupées</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="math-card scroll-reveal" style="margin-top:2rem;">
+    <h3>Relation avec la Distribution Bêta</h3>
+    <p style="color:var(--muted);margin-bottom:1rem;">Il existe une relation duale profonde entre la binomiale et la distribution bêta, utilisée pour calculer des intervalles de confiance exacts :</p>
+    <div class="formula-block">
+      P(X ≤ k) = P(Y ≥ p) pour Y ~ Beta(k+1, n−k)
+    </div>
+    <p style="color:var(--muted);margin-top:1rem;">Cette dualité donne les intervalles de confiance de Clopper-Pearson : [B(α/2; k, n−k+1), B(1−α/2; k+1, n−k)] qui sont les seuls intervalles exacts (non-asymptotiques) pour le paramètre p.</p>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- FOOTER -->
+<footer>
+  <p>Distribution Binomiale — Cours de Probabilités et Statistiques <span>Niveau L2/L3</span></p>
+  <p style="margin-top:0.5rem;">Références : Bernoulli (1713) · de Moivre (1718) · Laplace (1812) · Feller (1957) · Casella &amp; Berger (2002)</p>
+</footer>
+
+<!-- ========== JAVASCRIPT ========== -->
+<script>
+// ==========================================
+// HERO CANVAS — Galton dots background
+// ==========================================
+(function(){
+  const canvas = document.getElementById('hero-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, dots = [];
+
+  function resize(){
+    W = canvas.width = canvas.parentElement.offsetWidth;
+    H = canvas.height = canvas.parentElement.offsetHeight;
+  }
+  resize();
+  window.addEventListener('resize', () => { resize(); initDots(); });
+
+  function initDots(){
+    dots = [];
+    const n = 14;
+    const cx = W/2, startY = 60, gap = 40;
+    for(let row=0; row<n; row++){
+      for(let col=0; col<=row; col++){
+        const x = cx + (col - row/2) * gap;
+        const y = startY + row * gap;
+        dots.push({x, y, r: 2.5, phase: Math.random()*Math.PI*2, speed: 0.01+Math.random()*0.01});
+      }
+    }
+  }
+  initDots();
+
+  let balls = [];
+  function spawnBall(){
+    balls.push({x: W/2, y: 30, vy: 1.5, vx:0, r:3, trail:[], done:false, alpha:1});
+  }
+  setInterval(spawnBall, 400);
+
+  function animate(){
+    ctx.clearRect(0,0,W,H);
+    const t = Date.now()*0.001;
+
+    // Draw dots (pins)
+    dots.forEach(d => {
+      const pulse = 0.5 + 0.5*Math.sin(t*d.speed*60 + d.phase);
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(79,163,224,${0.3+0.5*pulse})`;
+      ctx.fill();
+    });
+
+    // Update balls
+    balls = balls.filter(b => b.alpha > 0.05);
+    balls.forEach(b => {
+      if(!b.done){
+        b.vy += 0.15;
+        b.x += b.vx;
+        b.y += b.vy;
+        b.trail.push({x:b.x, y:b.y});
+        if(b.trail.length > 12) b.trail.shift();
+
+        // Check pin collision
+        dots.forEach(d => {
+          const dx = b.x - d.x, dy = b.y - d.y;
+          const dist = Math.sqrt(dx*dx+dy*dy);
+          if(dist < d.r + b.r + 2){
+            b.vy = Math.abs(b.vy)*0.6;
+            b.vx = (Math.random()<0.5?1:-1)*1.2;
+          }
+        });
+
+        if(b.y > H*0.75){ b.done = true; b.vy = 0; b.vx = 0; }
+      } else {
+        b.alpha -= 0.008;
+      }
+
+      // Draw trail
+      ctx.beginPath();
+      b.trail.forEach((p,i) => {
+        const a = (i/b.trail.length)*b.alpha*0.5;
+        ctx.strokeStyle = `rgba(201,168,76,${a})`;
+        if(i===0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+      });
+      ctx.lineWidth = 1; ctx.stroke();
+
+      // Draw ball
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI*2);
+      const grad = ctx.createRadialGradient(b.x-1,b.y-1,0.5,b.x,b.y,b.r);
+      grad.addColorStop(0,'rgba(250,200,100,'+b.alpha+')');
+      grad.addColorStop(1,'rgba(180,100,20,'+b.alpha*0.5+')');
+      ctx.fillStyle = grad;
+      ctx.fill();
+    });
+
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+
+// ==========================================
+// SCROLL REVEAL
+// ==========================================
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if(e.isIntersecting){
+      e.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.1 });
+document.querySelectorAll('.scroll-reveal, .timeline-item').forEach(el => observer.observe(el));
+
+// ==========================================
+// MATH HELPERS
+// ==========================================
+function logFactorial(n){
+  let r = 0;
+  for(let i=2;i<=n;i++) r += Math.log(i);
+  return r;
+}
+function logComb(n, k){
+  if(k<0||k>n) return -Infinity;
+  return logFactorial(n) - logFactorial(k) - logFactorial(n-k);
+}
+function binomPMF(n, k, p){
+  if(k<0||k>n) return 0;
+  const logP = logComb(n,k) + k*Math.log(p) + (n-k)*Math.log(1-p);
+  return Math.exp(logP);
+}
+function binomCDF(n, k, p){
+  let sum = 0;
+  for(let j=0;j<=k;j++) sum += binomPMF(n,j,p);
+  return Math.min(1, sum);
+}
+
+// ==========================================
+// PROBABILITY TABLE
+// ==========================================
+(function(){
+  const tbody = document.getElementById('prob-table-body');
+  const n=10, p=0.3, q=0.7;
+  let cdf = 0;
+  for(let k=0;k<=n;k++){
+    const pmf = binomPMF(n,k,p);
+    cdf += pmf;
+    const c = Math.round(Math.exp(logComb(n,k)));
+    const row = document.createElement('tr');
+    row.innerHTML = `<td>${k}</td><td>${c}</td><td>${p**k<=0.0001?(p**k).toExponential(3):(p**k).toFixed(5)}</td><td>${(q**(n-k)).toFixed(5)}</td><td>${pmf.toFixed(6)}</td><td>${Math.min(1,cdf).toFixed(6)}</td>`;
+    tbody.appendChild(row);
+  }
+})();
+
+// ==========================================
+// GALTON BOARD SIMULATION
+// ==========================================
+(function(){
+  const canvas = document.getElementById('galton-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H;
+  let n = 12, p = 0.5, speedMult = 3;
+  let bins, balls, animId, running;
+
+  function resize(){
+    W = canvas.width = canvas.offsetWidth * window.devicePixelRatio;
+    H = canvas.height = 420 * window.devicePixelRatio;
+    canvas.style.height = '420px';
+    ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+    W /= window.devicePixelRatio; H /= window.devicePixelRatio;
+  }
+
+  function initSim(){
+    bins = new Array(n+1).fill(0);
+    balls = [];
+    document.getElementById('ball-count').textContent = '0';
+    document.getElementById('sim-mean').textContent = (n*p).toFixed(2);
+    document.getElementById('sim-var').textContent = (n*p*(1-p)).toFixed(3);
+    drawFrame();
+  }
+
+  function getPinPos(row, col){
+    const topY = 60, gap = Math.min((H-180)/(n+1), 28);
+    const cx = W/2;
+    const colSpan = gap;
+    return {
+      x: cx + (col - row/2) * colSpan,
+      y: topY + row * gap
+    };
+  }
+
+  function spawnBall(){
+    balls.push({
+      x: W/2, y: 40, vx:0, vy:0,
+      row:-1, state:'falling',
+      path: [], trail: [],
+      alpha:1
+    });
+  }
+
+  function drawFrame(){
+    const cw = W, ch = H;
+    ctx.fillStyle = '#060a10';
+    ctx.fillRect(0,0,cw,ch);
+
+    const topY = 60, gap = Math.min((H-180)/(n+1), 28);
+    const cx = W/2;
+
+    // Draw pins
+    for(let row=0; row<n; row++){
+      for(let col=0; col<=row; col++){
+        const {x,y} = getPinPos(row, col);
+        ctx.beginPath();
+        ctx.arc(x, y, 3, 0, Math.PI*2);
+        ctx.fillStyle = 'rgba(79,163,224,0.6)';
+        ctx.fill();
+      }
+    }
+
+    // Draw bins
+    const binW = Math.min((cw*0.85)/(n+1), gap*0.9);
+    const binStartX = cx - (n/2)*gap;
+    const binBaseY = ch - 30;
+    const maxBin = Math.max(...bins, 1);
+    const maxBinH = 120;
+
+    // Theoretical PMF overlay
+    for(let k=0;k<=n;k++){
+      const prob = binomPMF(n, k, p);
+      const bx = binStartX + k*gap;
+      const bh = prob * maxBinH * 8;
+      ctx.fillStyle = 'rgba(201,168,76,0.08)';
+      ctx.fillRect(bx - binW/2, binBaseY - bh, binW, bh);
+      ctx.strokeStyle = 'rgba(201,168,76,0.25)';
+      ctx.strokeRect(bx - binW/2, binBaseY - bh, binW, bh);
+    }
+
+    // Actual bin heights
+    const totalBalls = bins.reduce((a,b)=>a+b,0)||1;
+    for(let k=0;k<=n;k++){
+      const bx = binStartX + k*gap;
+      const bh = (bins[k]/totalBalls) * maxBinH * 8;
+      const grad = ctx.createLinearGradient(0, binBaseY-bh, 0, binBaseY);
+      grad.addColorStop(0, 'rgba(79,163,224,0.9)');
+      grad.addColorStop(1, 'rgba(29,78,216,0.4)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(bx - binW/2 + 1, binBaseY - bh, binW - 2, bh);
+
+      // Count
+      if(bins[k]>0){
+        ctx.fillStyle = 'rgba(148,163,184,0.7)';
+        ctx.font = `${Math.min(11, gap*0.4)}px JetBrains Mono`;
+        ctx.textAlign = 'center';
+        ctx.fillText(bins[k], bx, binBaseY + 14);
+      }
+    }
+
+    // Baseline
+    ctx.strokeStyle = 'rgba(30,45,61,0.8)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, binBaseY);
+    ctx.lineTo(cw, binBaseY);
+    ctx.stroke();
+  }
+
+  let lastTime = 0;
+  function animate(ts){
+    if(!running){ drawFrame(); return; }
+    const dt = Math.min((ts - lastTime)/16, 3) * speedMult;
+    lastTime = ts;
+
+    const topY = 60, gap = Math.min((H-180)/(n+1), 28);
+    const cx = W/2;
+    const binStartX = cx - (n/2)*gap;
+    const binBaseY = H - 30;
+
+    balls.forEach(b => {
+      if(b.state === 'falling'){
+        b.vy += 0.3*dt;
+        b.x += b.vx*dt;
+        b.y += b.vy*dt;
+        b.trail.push({x:b.x, y:b.y});
+        if(b.trail.length>10) b.trail.shift();
+
+        if(b.row < n-1){
+          const nextRow = b.row+1;
+          for(let col=0; col<=nextRow; col++){
+            const pin = getPinPos(nextRow, col);
+            const dx = b.x - pin.x, dy = b.y - pin.y;
+            if(Math.sqrt(dx*dx+dy*dy) < 8){
+              b.vy = 1 + Math.random()*1.5;
+              b.vx = (Math.random()<p ? 1 : -1) * (1 + Math.random());
+              b.row = nextRow;
+            }
+          }
+        }
+
+        if(b.y >= binBaseY - 5){
+          const bin = Math.round((b.x - binStartX)/gap);
+          const safebin = Math.max(0, Math.min(n, bin));
+          bins[safebin]++;
+          document.getElementById('ball-count').textContent = bins.reduce((a,c)=>a+c,0);
+          b.state = 'done';
+        }
+      }
+    });
+    balls = balls.filter(b => b.state !== 'done');
+
+    drawFrame();
+
+    // Draw live balls
+    balls.forEach(b => {
+      ctx.beginPath();
+      b.trail.forEach((pt,i) => {
+        const a = (i/b.trail.length)*0.4;
+        ctx.strokeStyle = `rgba(201,168,76,${a})`;
+        if(i===0) ctx.moveTo(pt.x, pt.y); else { ctx.lineTo(pt.x, pt.y); ctx.stroke(); ctx.beginPath(); ctx.moveTo(pt.x, pt.y); }
+      });
+
+      const grad = ctx.createRadialGradient(b.x-1,b.y-1,0.5,b.x,b.y,5);
+      grad.addColorStop(0,'#f5d27a');
+      grad.addColorStop(1,'rgba(180,100,20,0.6)');
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, 5, 0, Math.PI*2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+    });
+
+    animId = requestAnimationFrame(animate);
+  }
+
+  let spawnInterval;
+  document.getElementById('btn-start').addEventListener('click', () => {
+    running = !running;
+    const btn = document.getElementById('btn-start');
+    if(running){
+      btn.textContent = '⏸ Pause';
+      lastTime = performance.now();
+      animId = requestAnimationFrame(animate);
+      spawnInterval = setInterval(spawnBall, Math.max(50, 400/speedMult));
+    } else {
+      btn.textContent = '▶ Lancer';
+      cancelAnimationFrame(animId);
+      clearInterval(spawnInterval);
+    }
+  });
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    running = false;
+    cancelAnimationFrame(animId);
+    clearInterval(spawnInterval);
+    document.getElementById('btn-start').textContent = '▶ Lancer';
+    initSim();
+  });
+  document.getElementById('btn-burst').addEventListener('click', () => {
+    for(let i=0;i<100;i++){
+      const k = Math.floor(Math.random()*(n+1));
+      // true simulation
+      let successes = 0;
+      for(let j=0;j<n;j++) if(Math.random()<p) successes++;
+      bins[successes]++;
+    }
+    document.getElementById('ball-count').textContent = bins.reduce((a,c)=>a+c,0);
+    drawFrame();
+  });
+
+  const simN = document.getElementById('sim-n');
+  const simP = document.getElementById('sim-p');
+  const simSpeed = document.getElementById('sim-speed');
+  const speedLabels = ['','Lent','Lent+','Normal','Rapide','Max'];
+
+  simN.addEventListener('input', () => {
+    n = +simN.value;
+    document.getElementById('sim-n-val').textContent = n;
+    document.getElementById('btn-reset').click();
+  });
+  simP.addEventListener('input', () => {
+    p = +simP.value;
+    document.getElementById('sim-p-val').textContent = p.toFixed(2);
+    document.getElementById('sim-mean').textContent = (n*p).toFixed(2);
+    document.getElementById('sim-var').textContent = (n*p*(1-p)).toFixed(3);
+  });
+  simSpeed.addEventListener('input', () => {
+    speedMult = +simSpeed.value;
+    document.getElementById('sim-speed-val').textContent = speedLabels[speedMult];
+    if(spawnInterval){
+      clearInterval(spawnInterval);
+      spawnInterval = setInterval(spawnBall, Math.max(50, 400/speedMult));
+    }
+  });
+
+  resize();
+  window.addEventListener('resize', () => { resize(); drawFrame(); });
+  initSim();
+})();
+
+// ==========================================
+// PMF CHART
+// ==========================================
+(function(){
+  const canvas = document.getElementById('pmf-chart');
+  const ctx = canvas.getContext('2d');
+  let pmfN = 10, pmfP = 0.5;
+
+  function drawPMF(){
+    const dpr = window.devicePixelRatio||1;
+    const W = canvas.offsetWidth * dpr;
+    const H = 300 * dpr;
+    canvas.width = W; canvas.height = H;
+    ctx.scale(dpr, dpr);
+    const cW = canvas.offsetWidth, cH = 300;
+
+    ctx.fillStyle = '#060a10';
+    ctx.fillRect(0,0,cW,cH);
+
+    const probs = [];
+    for(let k=0;k<=pmfN;k++) probs.push(binomPMF(pmfN, k, pmfP));
+    const maxP = Math.max(...probs);
+    const mode = probs.indexOf(maxP);
+
+    const pad = {l:50, r:20, t:20, b:40};
+    const plotW = cW - pad.l - pad.r;
+    const plotH = cH - pad.t - pad.b;
+    const barW = plotW / (pmfN+2);
+
+    // Axes
+    ctx.strokeStyle = 'rgba(30,45,61,0.8)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(pad.l, pad.t);
+    ctx.lineTo(pad.l, cH-pad.b);
+    ctx.lineTo(cW-pad.r, cH-pad.b);
+    ctx.stroke();
+
+    // Normal approximation curve
+    const mu = pmfN*pmfP, sigma = Math.sqrt(pmfN*pmfP*(1-pmfP));
+    if(sigma > 0.5){
+      ctx.beginPath();
+      ctx.strokeStyle = 'rgba(248,113,113,0.6)';
+      ctx.lineWidth = 2;
+      for(let px=0; px<=plotW; px++){
+        const k = (px/plotW)*(pmfN+1) - 0.5;
+        const z = (k - mu)/sigma;
+        const normDensity = Math.exp(-0.5*z*z)/(sigma*Math.sqrt(2*Math.PI));
+        // Scale: integral of PMF over unit = 1, integral of PDF = 1
+        const scaled = normDensity / maxP * plotH * 0.9;
+        const x = pad.l + px;
+        const y = cH - pad.b - scaled;
+        px===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+      }
+      ctx.stroke();
+
+      // Legend
+      ctx.font = '11px JetBrains Mono';
+      ctx.fillStyle = 'rgba(248,113,113,0.8)';
+      ctx.fillText('≈ N(np, npq)', cW-140, pad.t+14);
+    }
+
+    // Bars
+    probs.forEach((prob, k) => {
+      const barH = (prob/maxP) * plotH * 0.9;
+      const x = pad.l + (k+0.5)*barW + barW*0.05;
+      const y = cH - pad.b - barH;
+      const bW = barW * 0.9;
+
+      const isMode = k === mode;
+      const grad = ctx.createLinearGradient(0, y, 0, cH-pad.b);
+      if(isMode){
+        grad.addColorStop(0, 'rgba(201,168,76,1)');
+        grad.addColorStop(1, 'rgba(139,92,10,0.6)');
+      } else {
+        grad.addColorStop(0, 'rgba(79,163,224,0.9)');
+        grad.addColorStop(1, 'rgba(29,78,216,0.4)');
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(x, y, bW, barH);
+
+      // Label on bar
+      if(prob > maxP*0.08){
+        ctx.fillStyle = isMode ? '#c9a84c' : 'rgba(148,163,184,0.8)';
+        ctx.font = `${Math.min(11, barW*0.5)}px JetBrains Mono`;
+        ctx.textAlign = 'center';
+        ctx.fillText(prob.toFixed(3), x+bW/2, y-5);
+      }
+
+      // X label
+      ctx.fillStyle = 'rgba(148,163,184,0.6)';
+      ctx.font = `${Math.min(11, barW*0.5)}px JetBrains Mono`;
+      ctx.textAlign = 'center';
+      ctx.fillText(k, x+bW/2, cH-pad.b+15);
+    });
+
+    // Y axis labels
+    ctx.fillStyle = 'rgba(148,163,184,0.5)';
+    ctx.font = '10px JetBrains Mono';
+    ctx.textAlign = 'right';
+    for(let i=0;i<=4;i++){
+      const val = (maxP*i/4);
+      const y = cH-pad.b - (i/4)*plotH*0.9;
+      ctx.fillText(val.toFixed(3), pad.l-5, y+4);
+      ctx.strokeStyle = 'rgba(30,45,61,0.4)';
+      ctx.lineWidth = 0.5;
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(cW-pad.r, y); ctx.stroke();
+    }
+
+    // Stats
+    const mean = pmfN*pmfP;
+    const variance = pmfN*pmfP*(1-pmfP);
+    document.getElementById('pmf-mean').textContent = mean.toFixed(3);
+    document.getElementById('pmf-var').textContent = variance.toFixed(3);
+    document.getElementById('pmf-std').textContent = Math.sqrt(variance).toFixed(3);
+    document.getElementById('pmf-mode').textContent = mode;
+  }
+
+  document.getElementById('pmf-n').addEventListener('input', function(){
+    pmfN = +this.value;
+    document.getElementById('pmf-n-val').textContent = pmfN;
+    drawPMF();
+  });
+  document.getElementById('pmf-p').addEventListener('input', function(){
+    pmfP = +this.value;
+    document.getElementById('pmf-p-val').textContent = pmfP.toFixed(2);
+    drawPMF();
+  });
+
+  window.addEventListener('resize', drawPMF);
+  setTimeout(drawPMF, 100);
+})();
+
+// ==========================================
+// CALCULATOR
+// ==========================================
+function calculate(){
+  const n = parseInt(document.getElementById('calc-n').value);
+  const p = parseFloat(document.getElementById('calc-p').value);
+  const k = parseInt(document.getElementById('calc-k').value);
+  const type = document.getElementById('calc-type').value;
+
+  if(isNaN(n)||isNaN(p)||isNaN(k)||n<1||p<=0||p>=1||k<0||k>n){
+    document.getElementById('res-value').textContent = 'Erreur';
+    document.getElementById('res-expr').textContent = 'Vérifiez les paramètres : 0 < p < 1, 0 ≤ k ≤ n';
+    return;
+  }
+
+  let result, label, expr;
+  switch(type){
+    case 'exact':
+      result = binomPMF(n, k, p);
+      label = `P(X = ${k})`;
+      expr = `C(${n},${k}) × ${p}^${k} × ${(1-p).toFixed(4)}^${n-k}`;
+      break;
+    case 'leq':
+      result = binomCDF(n, k, p);
+      label = `P(X ≤ ${k})`;
+      expr = `Σ(j=0→${k}) C(${n},j)×${p}^j×${(1-p).toFixed(3)}^(${n}-j)`;
+      break;
+    case 'geq':
+      result = 1 - binomCDF(n, k-1, p);
+      label = `P(X ≥ ${k})`;
+      expr = `1 − P(X ≤ ${k-1}) = 1 − F(${k-1})`;
+      break;
+    case 'less':
+      result = binomCDF(n, k-1, p);
+      label = `P(X < ${k})`;
+      expr = `P(X ≤ ${k-1}) = F(${k-1})`;
+      break;
+    case 'greater':
+      result = 1 - binomCDF(n, k, p);
+      label = `P(X > ${k})`;
+      expr = `1 − P(X ≤ ${k}) = 1 − F(${k})`;
+      break;
+  }
+
+  document.getElementById('res-label').textContent = label;
+  document.getElementById('res-value').textContent = (result*100).toFixed(4) + '%';
+  document.getElementById('res-expr').textContent = expr + '\n\nX ~ B(' + n + ', ' + p + ')\nE[X] = ' + (n*p).toFixed(3) + ' | σ = ' + Math.sqrt(n*p*(1-p)).toFixed(3);
+}
+calculate();
+</script>
+</body>
+</html>
